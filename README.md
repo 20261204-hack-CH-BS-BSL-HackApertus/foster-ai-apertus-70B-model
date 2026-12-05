@@ -84,4 +84,10 @@ The [batch worker](decision_batch.py) loads the pinned full checkpoint once. It 
 
 Run the [private Azure controller](operator/decision_control.py) from the team event checkout after verifying the temporary VM and its active `Microsoft.Storage` endpoint route. The controller binds the request to one registered UUID and VM instance. Its `start`, `collect` and `cleanup` operations all take the same `--scratch`, `--input` and `--run-id` arguments. The inference container has read-only input and checkpoint mounts and runs without network access. Keep the private result until the independent scoring job confirms its readback.
 
+The [storage-route checks](operator/decision_route/service_tag_preflight.py) cache one authenticated regional service-tag response before provisioning. The [live guard](operator/decision_route/route_check.py) compares the new VM's actual NIC routes with that pinned response and requires the most specific route to the Azure Blob hostname to use `VirtualNetworkServiceEndpoint`. The five source files are preserved byte for byte from the audited replacement. To replay its 69 offline cases, copy the contents of `operator/decision_route/` to `/qa/tmp/foster-70b-comparison-20261205/replacement/infra/` inside an isolated Linux sandbox, then run the following command there. The directory suffix is checked by the frozen fixtures.
+
+```sh
+python3 -I -B work/route-qa/run_offline.py
+```
+
 [English and Spanish experiment record](https://github.com/20261204-hack-CH-BS-BSL-HackApertus/project-knowledge-graph/tree/main/deepsearch/benchmark/size70-decisions)
