@@ -35,6 +35,21 @@ printf '%s\n' '{"model":"swiss-ai/Apertus-v1.5-70B","messages":[{"role":"user","
   foster70 generate --snapshot /checkpoint --profile cpu-bf16 --threads 24
 ```
 
+## Apple Container
+
+The audited `container` CLI is version 1.0.0, has no registered runtime, and provides no Compose command. Install a patched `container` release at version 1.2.0 or later before using it for image inspection or checkpoint verification because version 1.0.0 has environment-inheritance and TCP-forwarder advisories. The `cpu-bf16` profile requires native x86-64 BF16 support, while `cuda-nf4` requires a native CUDA device. Apple hardware cannot execute either inference profile.
+
+Use the Linux target explicitly and allow the CLI to select Rosetta automatically. Omit `--rosetta`. The command below verifies the mounted snapshot without starting inference.
+
+```sh
+container build --platform linux/amd64 --tag foster70 .
+container run --rm --platform linux/amd64 --network none --read-only \
+  --mount type=bind,source="$CHECKPOINT_DIR",target=/checkpoint,readonly \
+  foster70 verify --snapshot /checkpoint
+```
+
+The service uses an isolated network namespace and binds its HTTP server to the container loopback address. Its current deployment profile has no host TCP listener. The form `--publish 127.0.0.1:H:C` applies to adapters with a listener on the container interface and cannot expose this service unchanged.
+
 ## Private Azure operator
 
 Provision the event’s isolated `size70/cpu-vm` Terraform module with a near-term UTC shutdown. From a checkout containing both repositories, use Bash, Azure CLI, Python 3, jq and an authenticated event account. Set `MODEL_REPO` to this repository, `CPU_MODULE` to the reviewed IaC module, `SCRATCH` to an existing private directory under the checkout’s `tmp/`, and `ACCOUNT` to the event storage account with the pinned private checkpoint in its `exchange` container.

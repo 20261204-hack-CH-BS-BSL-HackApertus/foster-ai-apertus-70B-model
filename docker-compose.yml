@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: ${FOSTER_MODEL_IMAGE_TAG:-foster-apertus-70b:dev}
     platform: linux/amd64
     command:
       - serve
