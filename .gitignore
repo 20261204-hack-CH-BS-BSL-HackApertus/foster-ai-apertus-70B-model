@@ -30,7 +30,13 @@ private/
 __pycache__/
 *.py[cod]
 .venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
 *.safetensors
 *.pt
 *.pth
+*.pkl
+*.ckpt
 /checkpoints/
