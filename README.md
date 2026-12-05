@@ -34,3 +34,24 @@ printf '%s\n' '{"model":"swiss-ai/Apertus-v1.5-70B","messages":[{"role":"user","
   --mount type=bind,source="$CHECKPOINT_DIR",target=/checkpoint,readonly \
   foster70 generate --snapshot /checkpoint --profile cpu-bf16 --threads 24
 ```
+
+## Private Azure operator
+
+Provision the event’s isolated `size70/cpu-vm` Terraform module with a near-term UTC shutdown. From a checkout containing both repositories, use Bash, Azure CLI, Python 3, jq and an authenticated event account. Set `MODEL_REPO` to this repository, `CPU_MODULE` to the reviewed IaC module, `SCRATCH` to an existing private directory under the checkout’s `tmp/`, and `ACCOUNT` to the event storage account with the pinned private checkpoint in its `exchange` container.
+
+```sh
+group=rg-20261204-hack-CH-BS-BSL-HackApertus
+vm=vm-apertus-70b-cpu
+control() { bash "$MODEL_REPO/operator/control.sh" "$1" "$group" "$vm" "$ACCOUNT" "$CPU_MODULE" "$SCRATCH"; }
+control start
+control status
+```
+
+Wait for `FOSTER_HTTP_RECEIPT_READY`. `control receipt` prints the built-in synthetic request and measurement. To make your own request, pipe a JSON request into the authenticated relay. It prints the response to stdout and a recovery UUID to stderr. If the exchange is interrupted, use `recover` with that UUID. Use `cleanup` with the UUID to discard an unfinished exchange.
+
+```sh
+bash "$MODEL_REPO/operator/request.sh" send "$group" "$vm" "$ACCOUNT" "$SCRATCH" < request.json
+control stop
+```
+
+After stopping the service, review and apply the destroy plan for the same isolated Terraform state. The guest service has a 40-minute runtime cap. The Azure VM shutdown time and removal of its disk and network resources are managed by Terraform.
