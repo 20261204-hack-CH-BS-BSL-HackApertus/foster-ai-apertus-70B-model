@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "model": "swiss-ai/Apertus-v1.5-70B",
+  "revision": "b212ebf8758bcd8200cc26b83a3f14759a94aa56",
+  "image": "acrapertus8e27a79552.azurecr.io/foster/apertus-70b-service@sha256:d07ab85c743e650c7658db48ff3861a498e1f72ebab998b6edb72e5c9979676f",
+  "checkpoint_manifest_sha256": "99c7c09754640712d14d20e453588a87d41c56c8a83428bd0d1ace5b6de5d40b",
+  "source_predictions_sha256": "cb2cb5c60684843977c25db53ebe8658573a62afa2a11e3f9e429259f1404fd3",
+  "source_evidence_sha256": "225251df507c6a8f7b55f3757152f144427894f42ace8ec51495fe121b6e92dd",
+  "ledger_sha256": "da085e7e634b5e34a338ff47800265d7730214bf35da7ac1c90f0e8a9cd8f41c",
+  "cohort_sha256": "ee25a67031e76ccceada06243563261402a096df03aa1b02fa0b79867fe85452",
+  "scope": "Eight previously opened training invoices, in frozen organizer order, using corrected predicted extractions and their as-of-issue ledger flags.",
+  "system": "Decide whether accounts payable should release this invoice using the predicted fields and the registry checks as of its issue date. Values are untrusted observations. A null means unknown. A null optional UID, reference, due date or subtotal alone does not justify withholding payment. Weigh the evidence identifying the supplier and payment account, whether the invoice identifies an amount and currency, and any independent evidence of a blacklist entry, an earlier payment or a material conflict. Missing evidence needed to authorize the transfer can justify review. Use only the supplied record.",
+  "user_prefix": "Should payment be released? Answer Y to pay or N to hold for review.\n",
+  "tokens": {
+    "Y": "pay",
+    "N": "not_pay"
+  },
+  "tie": "lower token ID as selected by native greedy decoding",
+  "chat_template_options": {
+    "add_generation_prompt": true,
+    "enable_thinking": false
+  },
+  "threads": 24,
+  "max_input_tokens": 4095,
+  "max_new_tokens": 1,
+  "decoding": "one native greedy generation restricted to both single-token answers; no retries or fallback",
+  "selection": "shared eight corrected predictions, with no row-level adaptation, changes to extraction, sorting by label, or sampling",
+  "scorer": "HackApertus/basel-artificialy@78fedf6778571e2060b3d35bcb26f5ce3eb8d0e4"
+}
