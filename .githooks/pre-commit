@@ -1,0 +1,136 @@
+#!/bin/bash
+# Foster's offline staged-content and full-history scanner.
+# Install in this checkout with: git config --local core.hooksPath .githooks
+# With the pinned image already pulled, run: .githooks/pre-commit docker-history
+set -euo pipefail
+umask 077
+fail() { printf 'Secret scan failed: %s\n' "$1" >&2; exit 2; }
+
+mode=${1:-staged}
+case "$mode" in staged|history|docker-history) ;; *) fail 'expected staged, history or docker-history' ;; esac
+[ "$#" -le 1 ] || fail 'expected at most one argument'
+
+if [ "$mode" = docker-history ]; then
+    image=ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    command -v docker > /dev/null || fail 'Docker is required'
+    docker image inspect "$image" > /dev/null 2>&1 || fail 'pull the pinned Gitleaks image before offline verification'
+else
+    case "$(uname -s)-$(uname -m)" in
+        Linux-x86_64) digest=09d435057df51b800201bc3bbe0820554b1cac3cd98162e9e02b20c8b441b5bd ;;
+        Linux-aarch64) digest=db4d43dd4ab54f047a2d18d210a8d2294e2e5cc26d1e26a299a9675916f5647d ;;
+        Darwin-arm64) digest=f414bc2fb952be6c9072b75cb411e3368614ef4b16d48dbd9ad238034afd2302 ;;
+        *) fail 'use the pinned Ubuntu verifier on this platform' ;;
+    esac
+    scanner=$(type -P gitleaks) || fail 'install pinned Gitleaks 8.30.1'
+    case "$scanner" in /*) ;; *) fail 'the scanner must have an absolute installation path' ;; esac
+    if command -v sha256sum >/dev/null; then
+        actual=$(sha256sum < "$scanner")
+    else
+        actual=$(shasum -a 256 < "$scanner")
+    fi
+    [ "${actual%% *}" = "$digest" ] || fail 'Gitleaks executable digest mismatch'
+fi
+
+export GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+export GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 LC_ALL=C
+objects=$(git rev-parse --path-format=absolute --git-path objects)
+format=$(git rev-parse --show-object-format)
+case "$format" in sha1|sha256) ;; *) fail 'unknown Git object format' ;; esac
+case "$objects" in *$'\n'*) fail 'newline in Git object database path' ;; /*) ;; *) fail 'invalid Git object database' ;; esac
+if [ "$mode" != staged ]; then
+    shallow=$(git rev-parse --is-shallow-repository)
+    [ "$shallow" = false ] || fail 'fetch complete history before scanning'
+    git fsck --connectivity-only --no-reflogs --no-dangling > /dev/null 2>&1 ||
+        fail 'source references or object connectivity are invalid'
+fi
+if [ "$mode" = docker-history ] && { [ -e "$objects/info/alternates" ] || [ -L "$objects/info/alternates" ]; }; then
+    fail 'Docker verification requires a self-contained Git object database'
+fi
+base=${FOSTER_SCAN_TMPDIR:-$(git rev-parse --absolute-git-dir)}
+case "$base" in /*) ;; *) fail 'temporary directory must be absolute' ;; esac
+scratch=$(mktemp -d "$base/foster-secret-scan.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+trap 'exit 2' HUP INT TERM
+
+# Only object IDs, modes and paths enter this directory. The worktree stays empty.
+# Keep the real index (including the temporary index of a path-limited commit)
+# active while enumerating staged objects. Never read a candidate worktree file.
+if [ "$mode" = staged ]; then
+    git -c core.fsmonitor=false diff --cached --raw --no-abbrev --no-renames \
+        --no-relative --no-ext-diff --no-textconv --diff-filter=ACMRT -z -- |
+    while IFS= read -r -d '' metadata && IFS= read -r -d '' path; do
+        IFS=' ' read -r oldmode newmode oldoid oid status <<< "$metadata"
+        case "$newmode" in
+            100644|100755|120000) printf '%s %s\t%s\0' "$newmode" "$oid" "$path" ;;
+            160000) ;; # Each submodule owns its own object database and scan.
+            *) exit 2 ;;
+        esac
+    done > "$scratch/entries"
+else
+    # Include a detached HEAD, annotated tags, and all local and remote branch refs.
+    git for-each-ref --format='%(objectname)' > "$scratch/oids"
+    if head=$(git rev-parse -q --verify HEAD); then printf '%s\n' "$head" >> "$scratch/oids"; fi
+    sort -u "$scratch/oids" | awk '{ print "update refs/scan/" $1 " " $1 }' > "$scratch/refs"
+fi
+
+# Scratch Git configuration and an empty scan source keep tracked ignore files,
+# diff drivers, filters, templates and Git hooks out of the verification process.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
+unset GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_SHALLOW_FILE GIT_NAMESPACE GIT_CONFIG
+unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT GIT_ATTR_SOURCE GIT_PREFIX GITLEAKS_CONFIG
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1
+export GITLEAKS_CONFIG_TOML='[extend]
+useDefault = true'
+git init --quiet --template= --object-format="$format" "$scratch/source"
+cd -- "$scratch/source"
+git config --local core.attributesFile /dev/null
+printf '%s\n' "$objects" > .git/objects/info/alternates
+if [ "$mode" = staged ]; then
+    [ -s "$scratch/entries" ] || exit 0
+    git update-index -z --index-info < "$scratch/entries"
+    tree=$(git write-tree)
+    export GIT_AUTHOR_NAME=Foster GIT_AUTHOR_EMAIL=scan@localhost
+    export GIT_COMMITTER_NAME=Foster GIT_COMMITTER_EMAIL=scan@localhost
+    commit=$(git commit-tree "$tree" -m 'Staged content')
+    git update-ref refs/heads/scan "$commit"
+    rm -- .git/index
+else
+    [ -s "$scratch/refs" ] || exit 0
+    git update-ref --stdin < "$scratch/refs" > /dev/null
+fi
+# Use the empty tree for attributes, including on Git versions that consult commit trees.
+GIT_ATTR_SOURCE=$(git mktree < /dev/null)
+export GIT_ATTR_SOURCE
+# Fail closed before invoking Gitleaks if a reachable object is missing.
+git rev-list --all --objects --missing=error > /dev/null
+options=(git --no-banner --redact=100 --ignore-gitleaks-allow --gitleaks-ignore-path=/dev/null
+    --exit-code=17 '--log-opts=--full-history --all --root -m --no-ext-diff --no-textconv --no-renames' .)
+if [ "$mode" = docker-history ]; then
+    source_dir=$(pwd -P)
+    for mount_dir in "$source_dir" "$objects"; do
+        case "$mount_dir" in *','*|*'"'*|*':'*|*[[:cntrl:]]*) fail 'Git storage path contains an unsupported Docker mount character' ;; esac
+    done
+    # Docker receives the synthetic repository and the object store. Neither the
+    # real worktree nor its index/configuration is mounted in the scanner.
+    printf '/objects\n' > .git/objects/info/alternates
+    runner=(docker run --rm --pull=never --network=none --read-only --log-driver=none
+        --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges
+        --mount "type=bind,source=$source_dir,target=/source,readonly"
+        --mount "type=bind,source=$objects,target=/objects,readonly"
+        --workdir /source --env GIT_CONFIG_NOSYSTEM=1 --env GIT_CONFIG_GLOBAL=/dev/null
+        --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0=/source
+        --env GIT_ALLOW_PROTOCOL= --env GIT_NO_LAZY_FETCH=1 --env GIT_NO_REPLACE_OBJECTS=1
+        --env GIT_ATTR_SOURCE --env GITLEAKS_CONFIG_TOML --entrypoint /usr/bin/gitleaks "$image")
+else
+    runner=("$scanner")
+fi
+if "${runner[@]}" "${options[@]}" > /dev/null 2>&1; then
+    printf 'Secret scan passed (%s).\n' "$mode"
+else
+    rc=$?
+    if [ "$rc" = 17 ]; then
+        printf 'Secret pattern detected (%s). Finding details are withheld.\n' "$mode" >&2
+        exit 17
+    fi
+    fail 'Gitleaks could not complete verification'
+fi
