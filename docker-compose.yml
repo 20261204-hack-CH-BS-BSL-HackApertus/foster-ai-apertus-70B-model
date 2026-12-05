@@ -1,0 +1,57 @@
+services:
+  model:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    command:
+      - serve
+      - --snapshot
+      - /checkpoint
+      - --profile
+      - cpu-bf16
+      - --threads
+      - ${FOSTER_MODEL_THREADS:?set FOSTER_MODEL_THREADS}
+      - --port
+      - ${FOSTER_MODEL_PORT:?set FOSTER_MODEL_PORT}
+    environment:
+      FOSTER_MODEL_PORT: ${FOSTER_MODEL_PORT:?set FOSTER_MODEL_PORT}
+    user: "65534:65534"
+    read_only: true
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1g,mode=1777
+    volumes:
+      - type: bind
+        source: ${FOSTER_SNAPSHOT_SOURCE:?select the 70B snapshot directory}
+        target: /checkpoint
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        limits:
+          cpus: ${FOSTER_MODEL_CPU_LIMIT:?set FOSTER_MODEL_CPU_LIMIT}
+          memory: ${FOSTER_MODEL_MEMORY_LIMIT:?set FOSTER_MODEL_MEMORY_LIMIT}
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - |
+          import http.client, os
+          connection = http.client.HTTPConnection('127.0.0.1', int(os.environ['FOSTER_MODEL_PORT']), timeout=4)
+          connection.request('GET', '/health')
+          raise SystemExit(connection.getresponse().status != 200)
+      start_period: 15m
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

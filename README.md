@@ -6,6 +6,8 @@ Run private text inference with `swiss-ai/Apertus-v1.5-70B` revision `b212ebf875
 
 Build `Dockerfile` in an authorized Linux x86-64 cloud sandbox with read access to the pinned base image. The build runs the transport, snapshot integrity and runtime import checks. The unquantized CPU profile needs native BF16 support and sufficient RAM. The tested batch machine had 384 GiB RAM, an Intel Xeon Platinum 8573C and 24 execution threads.
 
+For Docker Compose, copy `.env.example` to `.env` and set `FOSTER_SNAPSHOT_SOURCE` to the absolute snapshot directory on the Linux host. Set the thread count and resource limits to fit that host. Start the loopback service with `docker compose up --build -d`. Run `docker compose ps` to check readiness and `docker compose down` to stop and remove it. You can also build and start it directly with Docker.
+
 ```sh
 docker build --tag foster70 .
 docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev \
