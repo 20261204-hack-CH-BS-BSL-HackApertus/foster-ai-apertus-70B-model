@@ -1,0 +1,193 @@
+{
+  "purpose": "Private on-demand Apertus 70B text inference on two team-authored synthetic references.",
+  "service_release": {
+    "git_commit": "aeb1a168417487a6cdc936694719650443ce79c68e6e5856db3d2e9b625b4a18",
+    "image_build_run": "dt4n",
+    "compose_check": {
+      "run": "dta4",
+      "docker_compose": "2.33.0",
+      "result": "Succeeded",
+      "command": "docker compose --env-file .env.example config --quiet"
+    }
+  },
+  "infrastructure": {
+    "terraform_repository": "project-iac",
+    "commit": "001d4d0ed6bdba69b496613bfe439f33c8e12cbef85fea1e8c3a53aff9b41794",
+    "module": "selfhost/size70/cpu-vm",
+    "size": "Standard_E48ds_v6",
+    "region": "swedencentral",
+    "vm_created_at_utc": "2026-12-05T05:11:31.1035249+00:00",
+    "agent_ready_at_utc": "2026-12-05T05:13:43.822628+00:00",
+    "vm_ram_gib": 384,
+    "vcpu": 48,
+    "gpu_count": 0,
+    "network": {
+      "nic": {
+        "directPublicIP": null,
+        "privateAllocation": "Dynamic",
+        "up": "Succeeded"
+      },
+      "firewall": [
+        {
+          "access": "Deny",
+          "destination": "*",
+          "priority": 100,
+          "source": "*"
+        }
+      ],
+      "egress": {
+        "ipCount": 1,
+        "provisioning": "Succeeded",
+        "subnetCount": 1
+      },
+      "verified_at_utc": "2026-12-05T05:16:36.943421+00:00"
+    },
+    "shutdown_schedule": {
+      "enabled": "Enabled",
+      "state": "Succeeded",
+      "target": "vm-apertus-70b-cpu",
+      "time": "0600",
+      "zone": "UTC",
+      "verified_at_utc": "2026-12-05T05:14:00.810403+00:00"
+    }
+  },
+  "full_checkpoint_http": {
+    "started_at": "2026-12-05T05:14:08.659899+00:00",
+    "measured_at": "2026-12-05T05:25:50.635103+00:00",
+    "image": "acrapertus8e27a79552.azurecr.io/foster/apertus-70b-service@sha256:d07ab85c743e650c7658db48ff3861a498e1f72ebab998b6edb72e5c9979676f",
+    "manifest_sha256": "99c7c09754640712d14d20e453588a87d41c56c8a83428bd0d1ace5b6de5d40b",
+    "checkpoint_files": 13,
+    "checkpoint_bytes": 144644997492,
+    "snapshot_source": "downloaded",
+    "setup_s": 105.357,
+    "staging_s": 484.255,
+    "profile": "cpu-bf16",
+    "threads": 24,
+    "network": "none",
+    "port": 8710,
+    "process_peak_rss_bytes": 140860362752,
+    "container_peak_memory_bytes": 1410883584,
+    "http": {
+      "health_status": 200,
+      "models_status": 200,
+      "model": "swiss-ai/Apertus-v1.5-70B",
+      "revision": "b212ebf8758bcd8200cc26b83a3f14759a94aa56",
+      "readiness_wait_s": 106.022,
+      "expected_reference": "K7M2",
+      "exact_match": true,
+      "post": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "status": 200,
+        "latency_s": 6.11,
+        "request": {
+          "model": "swiss-ai/Apertus-v1.5-70B",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Synthetic invoice. Reference: K7M2. What is the reference? Return only the four characters."
+            }
+          ],
+          "max_tokens": 12,
+          "temperature": 0
+        },
+        "response": {
+          "id": "chatcmpl-245228261076459997f45fc950f485d0",
+          "created": 1796448350,
+          "model": "swiss-ai/Apertus-v1.5-70B",
+          "object": "chat.completion",
+          "choices": [
+            {
+              "index": 0,
+              "finish_reason": "stop",
+              "message": {
+                "role": "assistant",
+                "content": "K7M2"
+              }
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 84,
+            "completion_tokens": 5,
+            "total_tokens": 89
+          }
+        }
+      },
+      "runtime_versions": {
+        "torch": "2.8.0+cu126",
+        "transformers": "5.24.0",
+        "accelerate": "1.10.1"
+      },
+      "cpu": {
+        "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "bf16_flags": [
+          "amx_bf16",
+          "avx512_bf16"
+        ]
+      }
+    }
+  },
+  "private_operator_http": {
+    "started_at": "2026-12-05T05:28:10.097421+00:00",
+    "completed_at": "2026-12-05T05:28:49.514698+00:00",
+    "wall_s_including_arm_and_blob": 39.417,
+    "endpoint": "/v1/chat/completions",
+    "http_status": 200,
+    "request": {
+      "model": "swiss-ai/Apertus-v1.5-70B",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Synthetic invoice. Reference: M4Q8. What is the reference? Return only the four characters."
+        }
+      ],
+      "temperature": 0,
+      "max_tokens": 12
+    },
+    "response": {
+      "id": "chatcmpl-18c94ebd42174141ad97692c5a61bf6d",
+      "created": 1796448505,
+      "model": "swiss-ai/Apertus-v1.5-70B",
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "M4Q8"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 84,
+        "completion_tokens": 5,
+        "total_tokens": 89
+      }
+    },
+    "exchange_blobs_remaining": []
+  },
+  "memory_scope": {
+    "process_peak_rss_bytes": "Linux VmHWM of the main service process after generation; captures resident file mappings.",
+    "container_peak_memory_bytes": "Linux cgroup v2 memory.peak charged to the serving cgroup. Shared file-backed pages can be charged to a different cgroup. Use process RSS and host capacity when reproducing this run."
+  },
+  "teardown": {
+    "guest_stop_confirmed_at_utc": "2026-12-05T05:29:48.235722+00:00",
+    "managed_resources_created": 11,
+    "requested_at_utc": "2026-12-05T05:30:13.126629+00:00",
+    "terraform_deletions": 11,
+    "plan_sha256": "bd2f4a04f1eb565a51fb0aee3cfa887330c6b188d5e26dbf86c3bb2e6bbeaeae",
+    "terraform_destroyed_at_utc": "2026-12-05T05:32:59.474134+00:00",
+    "managed_resources_remaining": [],
+    "azure_resources_matching_worker": [],
+    "independently_verified_at_utc": "2026-12-05T05:33:01.288432+00:00"
+  },
+  "post_teardown_transport_test": {
+    "kind": "Retained-result recovery fixture using the previously measured second response; no new inference",
+    "vm_absent": true,
+    "restored_response_sha256": "71c3a50b02ca7f4ec1bfa7dfb921231cd6af82308f0ba2fa3dada56c61cd79fe",
+    "verified_response_byte_for_byte": true,
+    "remaining_exchange_blobs": 0,
+    "finished_utc": "2026-12-05T05:32:30.886695+00:00"
+  }
+}
