@@ -1,0 +1,36 @@
+# Local credentials and private runtime files
+.env*
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials*.json
+service-account*.json
+gha-creds-*.json
+.aws/
+.gcloud/
+.azure/
+id_rsa
+id_ed25519
+*.pub.local
+*.mnemonic
+*.seed
+wallet.json
+keystore/
+.npmrc
+.pypirc
+private/
+.runtime/
+.DS_Store
+!.env.example
+
+# Python environments and generated weights
+__pycache__/
+*.py[cod]
+.venv/
+*.safetensors
+*.pt
+*.pth
+/checkpoints/
