@@ -70,3 +70,18 @@ control stop
 ```
 
 After stopping the service, review and apply the destroy plan for the same isolated Terraform state. The guest service has a 40-minute runtime cap. The Azure VM shutdown time and removal of its disk and network resources are managed by Terraform.
+
+## Blinded invoice decision experiment
+
+The [frozen protocol](decision_protocol.json) selects eight previously opened training PDFs, their existing predicted extractions and the six as-of-issue ledger checks. Run the [projector](decision_inputs.py) in an authorized private environment with byte-identical copies of the two source packets. It checks their SHA-256 values, the PDF bindings and the cohort membership before writing the blinded input.
+
+```sh
+python3 decision_inputs.py --predictions /private/corrected-predictions.json \
+  --evidence /private/pdf-evidence.json --output /private/input.json
+```
+
+The [batch worker](decision_batch.py) loads the pinned full checkpoint once. It renders one prompt per invoice and generates one token, restricted to the two allowed answers. The saved forecast records the model and runtime identity, hashes of the exact prompt messages and token IDs, both answer-token mappings, the native decision, time and row commitment. The independent organizer scorer uses the completed eight-row seal.
+
+Run the [private Azure controller](operator/decision_control.py) from the team event checkout after verifying the temporary VM and its active `Microsoft.Storage` endpoint route. The controller binds the request to one registered UUID and VM instance. Its `start`, `collect` and `cleanup` operations all take the same `--scratch`, `--input` and `--run-id` arguments. The inference container has read-only input and checkpoint mounts and runs without network access. Keep the private result until the independent scoring job confirms its readback.
+
+[English and Spanish experiment record](https://github.com/20261204-hack-CH-BS-BSL-HackApertus/project-knowledge-graph/tree/main/deepsearch/benchmark/size70-decisions)
