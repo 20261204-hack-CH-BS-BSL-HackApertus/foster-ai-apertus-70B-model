@@ -1,0 +1,34 @@
+# Foster Apertus 70B
+
+Run private text inference with `swiss-ai/Apertus-v1.5-70B` revision `b212ebf8758bcd8200cc26b83a3f14759a94aa56`. The operator supplies a read-only directory containing exactly the 13 files in [checkpoint.json](checkpoint.json). Use regular files with the listed names and byte lengths. The runtime verifies every SHA-256 digest on each startup. The model files occupy 144,644,997,492 bytes.
+
+## Build and start
+
+Build `Dockerfile` in an authorized Linux x86-64 cloud sandbox with read access to the pinned base image. The build runs the transport, snapshot integrity and runtime import checks. The unquantized CPU profile needs native BF16 support and sufficient RAM. The tested batch machine had 384 GiB RAM, an Intel Xeon Platinum 8573C and 24 execution threads.
+
+```sh
+docker build --tag foster70 .
+docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev \
+  --mount type=bind,source="$CHECKPOINT_DIR",target=/checkpoint,readonly \
+  foster70 verify --snapshot /checkpoint
+docker run --name foster70-live --network none --read-only --tmpfs /tmp:rw,nosuid,nodev \
+  --mount type=bind,source="$CHECKPOINT_DIR",target=/checkpoint,readonly \
+  foster70 serve --snapshot /checkpoint --profile cpu-bf16 --threads 24 --port 8710
+```
+
+Health becomes available after the model loads. The service binds IPv4 loopback. Run a client inside the container or in its private network namespace. With the process running, this command prints the pinned model identity and readiness state.
+
+```sh
+docker exec foster70-live python3 -c 'from urllib.request import urlopen; print(urlopen("http://127.0.0.1:8710/health").read().decode())'
+```
+
+`POST /v1/chat/completions` accepts `model`, `messages`, and an optional `max_tokens` or `max_completion_tokens` between 1 and 1024. Supply a final user message. The service supports one active greedy text generation and a 4096-token budget for the rendered messages and reserved response combined. `GET /v1/models` lists the loaded release. Restart the container to reverify and reload the snapshot. Operators with a suitable native BF16 CUDA device can request the explicitly quantized `--profile cuda-nf4` profile and give the container one GPU.
+
+For a one-off request, pipe JSON to the `generate` subcommand. This loads the same verified model and returns visible text, a finish reason and token counts.
+
+```sh
+printf '%s\n' '{"model":"swiss-ai/Apertus-v1.5-70B","messages":[{"role":"user","content":"What is two plus three?"}],"max_tokens":24}' |
+  docker run --rm -i --network none --read-only --tmpfs /tmp:rw,nosuid,nodev \
+  --mount type=bind,source="$CHECKPOINT_DIR",target=/checkpoint,readonly \
+  foster70 generate --snapshot /checkpoint --profile cpu-bf16 --threads 24
+```

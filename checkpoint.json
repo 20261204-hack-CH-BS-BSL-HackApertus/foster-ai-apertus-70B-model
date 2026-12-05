@@ -1,0 +1,58 @@
+{
+  "repository": "swiss-ai/Apertus-v1.5-70B",
+  "revision": "b212ebf8758bcd8200cc26b83a3f14759a94aa56",
+  "files": {
+    "chat_template.jinja": {
+      "size": 16614,
+      "sha256": "d23af2850029e9df88bb017e06e0c14a0462604588f1dbe4f519cdfac3e260e0"
+    },
+    "config.json": {
+      "size": 2607,
+      "sha256": "fdc3e1d6c2bd2829d31910c002be742c4baada8f86a90c758b8d844b69b9aa96"
+    },
+    "generation_config.json": {
+      "size": 157,
+      "sha256": "9131f56adebe0d591ba8ddc2d18d18edaf762a1ebce6750b24319c86b1d7d6d5"
+    },
+    "model-apertus-model-00001-of-00003.safetensors": {
+      "size": 49846174608,
+      "sha256": "194d1da2dc3a8908947e5f100b9baa974339e7bb045280b188bae4e81e78236b"
+    },
+    "model-apertus-model-00002-of-00003.safetensors": {
+      "size": 47144990704,
+      "sha256": "beed3fb82244008cbe4ee2183ae38d7ec8d41c2ba82c57691a2debb3fd361400"
+    },
+    "model-apertus-model-00003-of-00003.safetensors": {
+      "size": 46431689632,
+      "sha256": "58831e840872beb159ef21a06963489084b2e40f8059a6eaaeafc0ccd3f1496a"
+    },
+    "model-vision_tokenizer-model.safetensors": {
+      "size": 872647552,
+      "sha256": "0f358b3c908d216172675cd57184ff6ce310705e385fedfd31c6f34e8197f9c8"
+    },
+    "model-wavtokenizer-model.safetensors": {
+      "size": 305269780,
+      "sha256": "b2632390709c3cb1319d1a0c1387d5364587b8a78a00efa2e93f15185ae82c02"
+    },
+    "model.safetensors.index.json": {
+      "size": 174093,
+      "sha256": "0a37fd2455d4f0a77aebd96039074612247a391eab82c1253abbfc995e1054e3"
+    },
+    "processor_config.json": {
+      "size": 763,
+      "sha256": "6ac8e5d4654417f54c73ae7d5949371d1269785e34e11ec424682bb652367711"
+    },
+    "special_tokens_map.json": {
+      "size": 552,
+      "sha256": "358c249e2fb29060c6b73157d428853b0c48710deffc8ee670ab1013880946c9"
+    },
+    "tokenizer.json": {
+      "size": 44028400,
+      "sha256": "1f2f6198ea5789e5a90ec7c5ec5cf0d5242cf5b8de007105537c91d777581582"
+    },
+    "tokenizer_config.json": {
+      "size": 2030,
+      "sha256": "43cdc9d1f25c45ae88cd4ee6509ec63a8088a19af1dc7300d13b874a626de871"
+    }
+  }
+}
